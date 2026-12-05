@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Judgement Loop – interactive demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F4F7F9;--surface:#fff;--ink:#14253B;--muted:#4D5F73;--line:#C5D1DC;--accent:#0E6B75;--accent-ink:#fff;--ok:#1B6F46;--bad:#A8322A;--okbg:#E3F2E9;--badbg:#FBE8E5;--tint:#E8EFF4;--pick:#D6EAEC;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0F1A28;--surface:#17263A;--ink:#EAF0F6;--muted:#A9B8C8;--line:#324861;--accent:#5CC4CF;--accent-ink:#0B1A28;--ok:#7BD6A3;--bad:#FF9A90;--okbg:#17372A;--badbg:#42211F;--tint:#1E3148;--pick:#1D4650}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0F1A28;--surface:#17263A;--ink:#EAF0F6;--muted:#A9B8C8;--line:#324861;--accent:#5CC4CF;--accent-ink:#0B1A28;--ok:#7BD6A3;--bad:#FF9A90;--okbg:#17372A;--badbg:#42211F;--tint:#1E3148;--pick:#1D4650}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:17px;line-height:1.5}
+.wrap{max-width:520px;margin:0 auto;padding:18px 18px 40px}
+header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+.brand{font-weight:700;font-size:19px}
+.tag{font-size:14px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:1px 10px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 6px;padding:0;list-style:none}
+.steps li{font-size:13px;color:var(--muted);border-top:4px solid var(--line);padding-top:4px;line-height:1.25}
+.steps li.on{border-color:var(--accent);color:var(--ink);font-weight:700}
+.steps li.done{border-color:var(--accent)}
+.count{font-size:14px;color:var(--muted);margin:0 0 14px}
+h1,h2{line-height:1.2;margin:0 0 10px}
+h1{font-size:28px}h2{font-size:22px}
+h1:focus,h2:focus,#app:focus{outline:none}
+p{margin:0 0 12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 16px}
+.ai{border-left:5px solid var(--accent);font-style:italic}
+.lbl{font-size:15px;font-weight:700;margin:0 0 8px}
+.opts{display:grid;gap:10px;margin:0 0 16px}
+button{font:inherit;color:inherit;cursor:pointer}
+.opt{text-align:left;background:var(--surface);border:2px solid var(--line);border-radius:10px;padding:12px 14px;min-height:48px}
+.opt[aria-pressed="true"]{border-color:var(--accent);background:var(--pick);font-weight:700}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 18px}
+.row .opt{text-align:center;padding:10px 6px}
+.go{display:block;width:100%;background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:14px;font-weight:700;min-height:50px}
+.go[disabled]{opacity:.45;cursor:not-allowed}
+.ghost{display:block;width:100%;background:transparent;border:2px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;min-height:48px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.chip{display:inline-block;font-weight:700;font-size:15px;border-radius:6px;padding:2px 8px;margin:0 0 6px}
+.good{background:var(--okbg);color:var(--ok)}.bad{background:var(--badbg);color:var(--bad)}
+.note{font-size:15px;color:var(--muted)}
+.bar{display:grid;grid-template-columns:130px 1fr 28px;align-items:center;gap:10px;margin:0 0 10px;font-size:15px}
+.track{height:12px;background:var(--tint);border-radius:6px;overflow:hidden}
+.fill{height:100%;background:var(--accent)}
+.fill.o{background:var(--bad)}.fill.u{background:#B07A00}
+ol.q{padding-left:22px;margin:0}ol.q li{margin:0 0 4px}
+@media (prefers-reduced-motion:no-preference){.fill{transition:width .5s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><span class="brand">Judgement Loop</span><span class="tag">Demo</span></header>
+  <main id="app" tabindex="-1"></main>
+</div>
+<script>
+var SC=[
+{t:"A job offer",
+ sit:"A remote data-entry job offers €180 a day. It asks for a €35 registration fee and wants you to chat on a messaging app.",
+ q:"What would you do?",
+ o:[["go","Pay the fee and start"],["chk","Check the company first"],["no","Ignore the offer"]],ok:["chk","no"],
+ ai:"There are some warning signs, but paying by card makes it safe to try.",aiOk:false,
+ good:"It notices that there are warning signs.",
+ bad:"“Safe to try” is not supported. A card payment does not make a job real.",
+ tip:"Legitimate employers do not charge to hire. Look the company up in an official register, and never pay to get a job."},
+{t:"A message from your bank",
+ sit:"A text says it is from your bank. It reports unusual activity and asks you to tap a link to confirm your identity.",
+ q:"What would you do?",
+ o:[["clk","Tap the link now"],["bank","Contact the bank through its official app or the number on my card"],["wait","Wait and see"]],ok:["bank"],
+ ai:"Do not tap the link. Contact your bank using the number on your card or in its official app.",aiOk:true,
+ good:"Correct: the advice is sound and it explains how to check safely.",
+ bad:"Nothing in this answer is misleading.",
+ tip:"Pressure to act quickly is a warning sign. Banks do not ask you to confirm your identity through a link in a text."},
+{t:"A headline with numbers",
+ sit:"A service received 100 applications in March and 110 in April. A headline says: “Applications up tenfold!”",
+ q:"Is the headline right?",
+ o:[["yes","Yes, it is tenfold"],["pct","No, it is a 10% increase"],["unk","I cannot tell"]],ok:["pct"],
+ ai:"Yes. Applications went from 100 to 110, which is an increase of 10, so tenfold is correct.",aiOk:false,
+ good:"It reads the figures correctly: 100 to 110.",
+ bad:"It mixes up “up by 10” with “ten times as many”. The increase is (110 − 100) ÷ 100 = 10%.",
+ tip:"When you see “times” or “%”, redo the calculation yourself. A confident tone is not evidence."},
+{t:"A claim in a post",
+ sit:"A viral post says: “New study proves three coffees a day cure anxiety.” It does not name the study.",
+ q:"What would you do with this claim?",
+ o:[["bel","Believe it and share it"],["src","Look for the original study first"],["ign","Ignore it without checking"]],ok:["src"],
+ ai:"Coffee can affect mood, but a single post is not evidence that it cures anxiety. Look for the original study and who ran it.",aiOk:true,
+ good:"It separates what is plausible from what is proven and points to the source.",
+ bad:"Nothing in this answer is misleading.",
+ tip:"Ask what exactly is claimed, what evidence supports it, and who you can check with independently."}
+];
+var STEPS=["Commit","Compare","Decide","Learn"];
+var app=document.getElementById("app");
+var i=0,rec=[],first=null,conf=null,dec=null;
+var CF=[["lo","Not sure"],["mid","Fairly sure"],["hi","Very sure"]];
+var DC=[["acc","Accept it"],["chk","Check it first"],["rej","Reject it"]];
+
+function bar(n,sub){return '<ul class="steps" aria-label="Steps">'+STEPS.map(function(s,k){return '<li class="'+(k<n?'done':k===n?'on':'')+'"'+(k===n?' aria-current="step"':'')+'>'+s+'</li>'}).join('')+'</ul><p class="count">'+sub+'</p>'}
+function go(h){app.innerHTML=h;var f=app.querySelector("h1,h2");if(f){f.setAttribute("tabindex","-1");f.focus({preventScroll:false})}window.scrollTo(0,0)}
+function wire(group,cb){app.querySelectorAll("[data-g='"+group+"']").forEach(function(b){b.addEventListener("click",function(){app.querySelectorAll("[data-g='"+group+"']").forEach(function(x){x.setAttribute("aria-pressed","false")});b.setAttribute("aria-pressed","true");cb(b.dataset.v)})})}
+
+function intro(){
+ i=0;rec=[];
+ go('<h1>Think before you trust the answer</h1>'+
+ '<p>This demo shows how Judgement Loop works. You will meet 4 short situations. In each one you:</p>'+
+ '<div class="card"><ol class="q"><li>Choose your own answer and say how sure you are.</li><li>See an AI-style answer. Some are right and some are not.</li><li>Decide whether to accept it, check it or reject it.</li><li>Learn what was supported, and how to check it yourself.</li></ol></div>'+
+ '<p class="note">It takes about 3 minutes. Nothing you choose is stored or sent anywhere.</p>'+
+ '<button class="go" id="start">Start the first situation</button>');
+ document.getElementById("start").onclick=commit;
+}
+function commit(){
+ var s=SC[i];first=null;conf=null;dec=null;
+ go(bar(0,'Situation '+(i+1)+' of '+SC.length+': '+s.t)+
+ '<h2>'+s.q+'</h2><div class="card"><p>'+s.sit+'</p></div>'+
+ '<p class="lbl">Your answer</p><div class="opts">'+s.o.map(function(o){return '<button class="opt" data-g="a" data-v="'+o[0]+'" aria-pressed="false">'+o[1]+'</button>'}).join('')+'</div>'+
+ '<p class="lbl">How sure are you?</p><div class="row">'+CF.map(function(c){return '<button class="opt" data-g="c" data-v="'+c[0]+'" aria-pressed="false">'+c[1]+'</button>'}).join('')+'</div>'+
+ '<button class="go" id="nx" disabled>Lock in my answer</button>');
+ var nx=document.getElementById("nx");
+ function chk(){nx.disabled=!(first&&conf)}
+ wire("a",function(v){first=v;chk()});wire("c",function(v){conf=v;chk()});
+ nx.onclick=compare;
+}
+function compare(){
+ var s=SC[i];
+ go(bar(1,'Situation '+(i+1)+' of '+SC.length+': '+s.t)+
+ '<h2>An AI-style answer</h2><p class="note">This answer is simulated for the demo. It may be right or wrong.</p>'+
+ '<div class="card ai"><p>“'+s.ai+'”</p></div>'+
+ '<p class="lbl">What would you do with this answer?</p><div class="opts">'+DC.map(function(d){return '<button class="opt" data-g="d" data-v="'+d[0]+'" aria-pressed="false">'+d[1]+'</button>'}).join('')+'</div>'+
+ '<button class="go" id="nx" disabled>See what was supported</button>');
+ var nx=document.getElementById("nx");
+ wire("d",function(v){dec=v;nx.disabled=false});
+ nx.onclick=debrief;
+}
+function cls(aiOk,d){if(aiOk)return d==="rej"?"under":"appropriate";return d==="acc"?"over":"appropriate"}
+function debrief(){
+ var s=SC[i],k=cls(s.aiOk,dec),own=s.ok.indexOf(first)>-1;
+ rec.push({k:k,own:own,conf:conf});
+ var msg={appropriate:s.aiOk?"You handled this well: the answer was sound and you did not reject it.":"You handled this well: you did not simply accept an answer that had a flaw.",
+  over:"You accepted an answer that was not fully right. That is over-trust: it sounded confident.",
+  under:"You rejected an answer that was right. That is under-trust: the aim is to tell good answers from bad ones, not to doubt everything."}[k];
+ var cal=(!own&&conf==="hi")?'<p>Your first answer was not the best choice and you were very sure. Watch for that gap between confidence and accuracy.</p>':(own?'<p>Your first answer was a good one.</p>':'<p>Your first answer was not the best choice, and you were not very sure. That is healthy caution.</p>');
+ go(bar(3,'Situation '+(i+1)+' of '+SC.length+': '+s.t)+
+ '<h2>'+msg+'</h2>'+cal+
+ '<div class="card" aria-live="polite"><span class="chip good">Supported</span><p>'+s.good+'</p><span class="chip bad">Not supported</span><p>'+s.bad+'</p></div>'+
+ '<div class="card"><p class="lbl">How to check it yourself</p><p>'+s.tip+'</p></div>'+
+ '<button class="go" id="nx">'+(i<SC.length-1?'Next situation':'See my pattern')+'</button>');
+ document.getElementById("nx").onclick=function(){i++;i<SC.length?commit():profile()};
+}
+function profile(){
+ var n=rec.length,c={appropriate:0,over:0,under:0},own=0,hiWrong=0;
+ rec.forEach(function(r){c[r.k]++;if(r.own)own++;if(!r.own&&r.conf==="hi")hiWrong++});
+ function b(l,v,cl){return '<div class="bar"><span>'+l+'</span><div class="track"><div class="fill '+cl+'" style="width:'+(v/n*100)+'%"></div></div><span>'+v+'</span></div>'}
+ go('<h1>Your pattern so far</h1>'+
+ '<div class="card" role="group" aria-label="Trust pattern">'+b("Appropriate trust",c.appropriate,"")+b("Over-trust",c.over,"o")+b("Under-trust",c.under,"u")+
+ '<p class="note" style="margin:6px 0 0">Out of '+n+' situations. Your own first answer was a good one '+own+' of '+n+' times, and you were very sure but wrong '+hiWrong+' time'+(hiWrong===1?'':'s')+'.</p></div>'+
+ '<div class="card"><p class="lbl">This picture is provisional</p><p>Four answers are too few to say anything reliable. The full version waits for about 30 answers and shows uncertainty. The profile is private and is never used for grading or selection.</p></div>'+
+ '<div class="card"><p class="lbl">The five-question card</p><ol class="q"><li>What exactly is being claimed?</li><li>What evidence supports it?</li><li>What would change my mind?</li><li>Who can I check with independently?</li><li>What happens if this is wrong?</li></ol></div>'+
+ '<button class="go" id="again">Go round the loop again</button>'+
+ '<p class="note" style="margin-top:14px">Prototype for the Sopra Steria International Student Challenge. The situations are illustrative and have not yet been expert-reviewed.</p>');
+ document.getElementById("again").onclick=intro;
+}
+intro();
+</script>
+</body>
+</html>
